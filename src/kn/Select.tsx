@@ -9,6 +9,24 @@ import { themeToVars } from "./theme"
 
 /** Floating popover anchored to a trigger. Portals into the theme scope (or body, carrying the vars itself),
  *  flips above the trigger when there is no room below. */
+/** True when an ancestor (or the element) makes position:fixed relative to itself instead of the viewport. */
+function trapsFixed(el: Element | null): boolean {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    const cs = getComputedStyle(e)
+    if (
+      cs.transform !== "none" ||
+      cs.filter !== "none" ||
+      (cs.backdropFilter && cs.backdropFilter !== "none") ||
+      ((cs as CSSStyleDeclaration & { webkitBackdropFilter?: string }).webkitBackdropFilter ?? "none") !== "none" ||
+      cs.perspective !== "none" ||
+      /transform|filter|perspective/.test(cs.willChange) ||
+      /paint|layout|strict|content/.test(cs.contain)
+    )
+      return true
+  }
+  return false
+}
+
 export function Popover({
   anchor,
   open,
@@ -48,18 +66,21 @@ export function Popover({
   }, [open, anchor, width, align])
 
   if (!open || typeof document === "undefined") return null
-  const vars = scopeEl ? {} : (themeToVars(theme, { ground }) as CSSProperties)
+  // render inside the scope (inherits vars, stays inside modals) unless something there would trap
+  // position:fixed (a transformed or blurred window) — then portal to <body> carrying the theme vars
+  const host = scopeEl && !trapsFixed(scopeEl) ? scopeEl : null
+  const vars = host ? {} : (themeToVars(theme, { ground }) as CSSProperties)
   return createPortal(
     <div
       ref={box}
       data-kn-popover
       role={role}
-      className={cx("kn-popover kn-scroll", !scopeEl && "knop-scope")}
+      className={cx("kn-popover kn-scroll", !host && "knop-scope")}
       style={{ ...vars, top: pos?.top ?? 0, left: pos?.left ?? 0, width: pos?.w }}
     >
       {children}
     </div>,
-    scopeEl ?? document.body,
+    host ?? document.body,
   )
 }
 
