@@ -1,5 +1,7 @@
-# Knopika
+# Knop
 
+
+> Package name: `knop` (the design system itself is still called Knopika).
 Sava's UI design system: tokens, a theme engine that derives every colour from one background,
 React components, an icon set, UI sounds and draggable windows. Used by [Pólya](https://github.com/Dandycolor/Polya)
 and meant for every other tool.
@@ -14,12 +16,12 @@ The package ships TypeScript sources (no build step). In Next.js add it to `tran
 
 ```js
 // next.config.mjs
-export default { transpilePackages: ["knopika"] }
+export default { transpilePackages: ["knop"] }
 ```
 
 ```tsx
-import "knopika/knopika.css"
-import { Field, Segmented, IconButton, THEME_DEFAULT, GROUND_DEFAULT, themeVars } from "knopika"
+import "knop/knop.css"
+import { Field, Segmented, IconButton, THEME_DEFAULT, GROUND_DEFAULT, themeVars } from "knop"
 
 const tv = themeVars(GROUND_DEFAULT, THEME_DEFAULT)
 <div className={`kk-theme kk-root kk-block ${tv.dark ? "kk-ground-dark" : ""}`} style={tv.vars}>…</div>
@@ -35,12 +37,12 @@ To update a project, tag a new version here and bump the tag in its `package.jso
 
 | import | what |
 | --- | --- |
-| `knopika/kk` | `Icon`, `Shape`, `IconButton`, `Range`, `Field`, `Switch`, `SwitchRow`, `ColorField`, `Segmented`, `PanelHead`, `Caption`, `Tile`, `IconWeightContext` |
-| `knopika/theme` | `THEME_DEFAULT`, `GROUND_DEFAULT`, `GROUNDS`, `groundTokens`, `themeVars`, `sizeVars`, tuner rows, fonts, `exportCss` / `exportJson` |
-| `knopika/icons` | `ICONS`, `IX` (Iconoteka weights), `SHAPES`, `WEIGHTS` |
-| `knopika/sounds` | `UISound`, `installUISounds`, `setSoundEnabled` |
-| `knopika/drag` | `usePanelDrag` — windows that drag off their dock and snap back |
-| `knopika/knopika.css` | tokens, component styles, Block style, window scale, draggable windows |
+| `knop/kk` | `Icon`, `Shape`, `IconButton`, `Range`, `Field`, `Switch`, `SwitchRow`, `ColorField`, `Segmented`, `PanelHead`, `Caption`, `Tile`, `IconWeightContext` |
+| `knop/theme` | `THEME_DEFAULT`, `GROUND_DEFAULT`, `GROUNDS`, `groundTokens`, `themeVars`, `sizeVars`, tuner rows, fonts, `exportCss` / `exportJson` |
+| `knop/icons` | `ICONS`, `IX` (Iconoteka weights), `SHAPES`, `WEIGHTS` |
+| `knop/sounds` | `UISound`, `installUISounds`, `setSoundEnabled` |
+| `knop/drag` | `usePanelDrag` — windows that drag off their dock and snap back |
+| `knop/knopika.css` | tokens, component styles, Block style, window scale, draggable windows |
 
 ## Develop
 

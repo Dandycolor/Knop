@@ -2,7 +2,7 @@
    Run `pnpm dev` in the repo root. */
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 import { createRoot } from "react-dom/client"
-import "../src/knopika.css"
+import "../src/knop.css"
 import "./playground.css"
 import {
   Icon, IconButton, Field, SwitchRow, ColorField, Segmented, PanelHead, Caption, Tile, IconWeightContext,

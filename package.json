@@ -1,7 +1,7 @@
 {
-  "name": "knopika",
+  "name": "knop",
   "version": "1.0.0",
-  "description": "Knopika — Sava's UI design system: tokens, components, icons, sounds, draggable windows.",
+  "description": "Knop (Knopika) — Sava's UI design system: tokens, components, icons, sounds, draggable windows.",
   "type": "module",
   "sideEffects": ["*.css"],
   "files": ["src"],
@@ -12,7 +12,7 @@
     "./theme": "./src/theme.ts",
     "./icons": "./src/icons.ts",
     "./sounds": "./src/sounds.ts",
-    "./knopika.css": "./src/knopika.css"
+    "./knop.css": "./src/knop.css"
   },
   "scripts": {
     "dev": "vite playground",
