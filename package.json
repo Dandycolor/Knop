@@ -1,26 +1,36 @@
 {
   "name": "knop",
-  "version": "1.0.0",
-  "description": "Knop (Knopika) — Sava's UI design system: tokens, components, icons, sounds, draggable windows.",
+  "version": "1.1.0",
+  "description": "Knop (Knopika) — Sava's UI design system: Knopika ground UI (kk-*) and the Knop panels kit (kn-*): tokens, theme engines, components, icons, sounds.",
   "type": "module",
-  "sideEffects": ["*.css"],
-  "files": ["src"],
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "src"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./kk": "./src/kk.tsx",
+    "./kn": "./src/kn/index.ts",
     "./drag": "./src/drag.ts",
     "./theme": "./src/theme.ts",
     "./icons": "./src/icons.ts",
     "./sounds": "./src/sounds.ts",
-    "./knop.css": "./src/knop.css"
+    "./knop.css": "./src/knop.css",
+    "./kn.css": "./src/kn.css",
+    "./fonts/*": "./src/fonts/*"
   },
   "scripts": {
-    "dev": "vite playground",
+    "dev": "vite site",
+    "dev:kk": "vite playground",
+    "build:site": "vite build site",
     "build:playground": "vite build playground",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "react-dom": ">=18"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
@@ -29,6 +39,10 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.6.0",
-    "vite": "^6.0.0"
+    "vite": "^6.0.0",
+    "@fontsource-variable/inter": "^5.2.5",
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource-variable/roboto-mono": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5"
   }
 }
