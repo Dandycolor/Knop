@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import {
   Panel, Row, Folder, ListRow, MetaRow,
-  Segmented, Tabs, SliderRow, SliderTrack, HUE_TRACK,
+  Segmented, Tabs, SliderRow, SliderTrack, HueRow, HUE_TRACK,
   ScrubField, SelectRow, ColorPicker, KnButton, IconButton,
 } from '../src/kn'
 
@@ -136,7 +136,7 @@ function AppearancePanel() {
         </Row>
       </Folder>
       <Folder title="Color">
-        <Row label="Hue"><SliderTrack value={hue} onChange={setHue} track={HUE_TRACK} aria-label="Hue" /></Row>
+        <HueRow value={hue * 360} onChange={(d) => setHue(d / 360)} />
         <SliderRow label="Saturation" value={sat} onChange={setSat} />
         <SliderRow label="Brightness" value={bri} onChange={setBri} />
         <SliderRow label="Contrast" value={con} min={-100} max={100} onChange={setCon} />

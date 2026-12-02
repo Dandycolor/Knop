@@ -294,3 +294,21 @@ export function RangeSlider({
 
 export const HUE_TRACK =
   "linear-gradient(90deg, #ff004c 0%, #ff8a00 14%, #ffe600 28%, #3dff5a 42%, #00e0ff 57%, #3a6bff 71%, #b44bff 85%, #ff4bd8 100%)"
+
+/** Hue picker row: label on the left, rainbow track with only a thumb and a value bubble — no text inside the track,
+ *  whatever the theme's label mode is (a gradient isn't a value bar). Value in degrees, 0–360 by default. */
+export function HueRow({ label = "Hue", hint, value, onChange, min = 0, max = 360, step = 1 }: { label?: string; hint?: string; value: number; onChange: (deg: number) => void; min?: number; max?: number; step?: number }) {
+  const span = max - min || 1
+  return (
+    <Row label={label} hint={hint}>
+      <SliderTrack
+        value={clamp01((value - min) / span)}
+        track={HUE_TRACK}
+        aria-label={label}
+        bubble={`${Math.round(value)}°`}
+        keyStep={Math.max(step / span, 0.001)}
+        onChange={(n) => onChange(Math.round((min + n * span) / step) * step)}
+      />
+    </Row>
+  )
+}
