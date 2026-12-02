@@ -2,7 +2,7 @@
    One panel colour (HSL) + a handful of shape/behaviour knobs → every --kn-* variable.
    Pure functions only: no React here, so it can run on the server or in a build step. */
 
-export type Mode = "dark" | "light"
+export type Mode = "dark" | "light" | "auto"
 export type LabelMode = "outside" | "inside" | "split"
 export type ThumbShape = "pill" | "dot"
 
@@ -265,7 +265,14 @@ export function panelColor(t: KnopTheme, ctx: PaletteContext = {}): { h: number;
     if (gs > 4) h = s > 4 ? lerpHue(h, gh, k) : gh
     s = s + (Math.min(gs, 80) - s) * k
   }
-  return { h, s, l: t.light }
+  // auto: keep the panel's depth but mirror it on light backgrounds (7% dark ↔ 93% light)
+  let l = t.light
+  if (t.mode === "auto" && ctx.ground) {
+    const groundLight = relLum(hexRgb(ctx.ground)) > 0.4
+    const panelDark = t.light < 50
+    if (groundLight === panelDark) l = 100 - t.light
+  }
+  return { h, s, l }
 }
 
 export function derivePalette(t: KnopTheme, ctx: PaletteContext = {}): KnopPalette {
@@ -398,7 +405,7 @@ export function parseTheme(input: string | unknown): { name?: string; theme: Kno
  *  auto accent follows the panel colour, picking an accent switches auto off. */
 export function patchTheme(prev: KnopTheme, p: Partial<KnopTheme>): KnopTheme {
   const next = { ...prev, ...p }
-  if (p.mode && p.mode !== prev.mode) {
+  if (p.mode && p.mode !== prev.mode && p.mode !== "auto") {
     if (p.mode === "light" && next.light < 60) next.light = 95
     if (p.mode === "dark" && next.light > 40) next.light = 9
   }

@@ -41,7 +41,7 @@ export function KnopScope({
   const vars = themeToVars(theme, { ground }) as CSSProperties
   return (
     <Ctx.Provider value={value}>
-      <Tag ref={setScopeEl as never} className={`knop-scope ${className}`} style={{ ...vars, colorScheme: theme.mode, ...style }}>
+      <Tag ref={setScopeEl as never} className={`knop-scope ${className}`} style={{ ...vars, colorScheme: theme.mode === "auto" ? "normal" : theme.mode, ...style }}>
         {children}
       </Tag>
     </Ctx.Provider>

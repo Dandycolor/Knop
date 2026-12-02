@@ -278,7 +278,7 @@ export function ThemeStudio({ lib, onSaveFile, fileLabel = "theme file", childre
 
       <Folder title="Theme">
         <Row label="Mode">
-          <Segmented value={theme.mode} onChange={(mode) => patch({ mode })} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} />
+          <Segmented value={theme.mode} onChange={(mode) => patch({ mode })} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "auto", label: "Auto", title: "Dark on dark backgrounds, light on light ones (needs a ground colour)" }]} />
         </Row>
         <Row label="Accent" hint={theme.accentAuto ? "Follows panel hue & saturation" : "Custom"}>
           <span className="kn-inline-tools">
