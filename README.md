@@ -42,7 +42,7 @@ To update a project, tag a new version here and bump the tag in its `package.jso
 | `knop/icons` | `ICONS`, `IX` (Iconoteka weights), `SHAPES`, `WEIGHTS` |
 | `knop/sounds` | `UISound`, `installUISounds`, `setSoundEnabled` |
 | `knop/drag` | `usePanelDrag` — windows that drag off their dock and snap back |
-| `knop/knopika.css` | tokens, component styles, Block style, window scale, draggable windows |
+| `knop/knop.css` | tokens, component styles, Block style, window scale, draggable windows |
 
 ## Develop
 
