@@ -76,6 +76,7 @@ export function FloatingPanel({
         [bottom ? "bottom" : "top"]: offset,
         transform: `translate(${d.x}px, ${d.y}px)`,
         width: open ? width : undefined,
+        maxHeight: `calc(100vh - ${offset * 2}px)`,
       }}
     >
       {open ? (
