@@ -13,6 +13,7 @@
     ".": "./src/index.ts",
     "./kk": "./src/kk.tsx",
     "./kn": "./src/kn/index.ts",
+    "./kn/theme": "./src/kn/theme.ts",
     "./drag": "./src/drag.ts",
     "./theme": "./src/theme.ts",
     "./icons": "./src/icons.ts",
