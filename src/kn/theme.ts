@@ -166,9 +166,12 @@ export const PRESETS: ThemePreset[] = [
   {
     id: "polya",
     label: "Pólya",
+    // tuned in Pólya (theme/polya.json), works on every stage background
     theme: makeTheme({
-      hue: 45, alpha: 0.86, blur: 39, radius: 17, ctlRadius: 11, sliderHeight: 44, stroke: 9, ctlStroke: 0,
-      pad: 15, gap: 8, accent: "#c4c4c4",
+      mode: "dark", hue: 0, sat: 0, light: 9, alpha: 0.78, blur: 60, radius: 24, ctlRadius: 13, sliderHeight: 41,
+      labelMode: "inside", insideCenter: true, peekValue: true, thumbShape: "pill", thumbWidth: 3, thumbAutoHide: true,
+      hoverValue: true, showTicks: false, stroke: 0, ctlStroke: 0, pad: 15, gap: 7, font: "inter", fontSize: 12,
+      accent: "#ffffff", accentAuto: false, groundTint: 70, ctlContrast: 60, sheen: 40,
     }),
   },
   {
