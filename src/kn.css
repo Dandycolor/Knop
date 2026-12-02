@@ -588,7 +588,7 @@
 .kn-preset-row.is-new { padding: 4px; }
 
 /* ---------- floating ---------- */
-.kn-floating { position: fixed; z-index: 900; max-height: calc(100vh - 32px); display: flex; }
+.kn-floating { position: fixed; z-index: 900; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; }
 .kn-floating > .kn-panel { width: 100%; max-height: inherit; }
 .kn-floating-body { overflow: auto; min-height: 0; }
 .kn-floating-fab {

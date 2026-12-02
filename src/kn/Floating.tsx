@@ -39,11 +39,17 @@ export function FloatingPanel({
       if (!el) return
       const r = el.getBoundingClientRect()
       const dx = r.left < 0 ? -r.left : r.right > window.innerWidth ? window.innerWidth - r.right : 0
-      const dy = r.top < 0 ? -r.top : r.bottom > window.innerHeight ? Math.max(-r.top, window.innerHeight - r.bottom) : 0
+      const vh = window.visualViewport?.height ?? window.innerHeight
+      const dy = r.top < 0 ? -r.top : r.bottom > vh ? Math.max(-r.top, vh - r.bottom) : 0
       if (dx || dy) setD((p) => ({ x: p.x + dx, y: p.y + dy }))
     }
+    const vv = window.visualViewport
     window.addEventListener("resize", fit)
-    return () => window.removeEventListener("resize", fit)
+    vv?.addEventListener("resize", fit)
+    return () => {
+      window.removeEventListener("resize", fit)
+      vv?.removeEventListener("resize", fit)
+    }
   }, [])
 
   const startDrag = (e: React.PointerEvent) => {
@@ -72,11 +78,12 @@ export function FloatingPanel({
       ref={ref}
       className={cx("kn-floating knop-floating", !open && "is-collapsed")}
       style={{
-        [right ? "right" : "left"]: offset,
-        [bottom ? "bottom" : "top"]: offset,
+        // mobile: dvh = the visible viewport (100vh runs under the browser toolbars), plus notch / home-bar insets
+        [right ? "right" : "left"]: `calc(${offset}px + env(safe-area-inset-${right ? "right" : "left"}, 0px))`,
+        [bottom ? "bottom" : "top"]: `calc(${offset}px + env(safe-area-inset-${bottom ? "bottom" : "top"}, 0px))`,
         transform: `translate(${d.x}px, ${d.y}px)`,
-        width: open ? width : undefined,
-        maxHeight: `calc(100vh - ${offset * 2}px)`,
+        width: open ? `min(${width}px, calc(100vw - ${offset * 2}px))` : undefined,
+        maxHeight: `calc(100dvh - ${offset * 2}px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))`,
       }}
     >
       {open ? (

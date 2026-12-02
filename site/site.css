@@ -4,7 +4,7 @@ body { background: #0b0b0b; }
 #root { min-height: 100vh; }
 
 .st-app { position: relative; min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr) 320px; gap: 20px; padding: 16px 20px 40px; align-items: start; }
-.st-app.is-narrow { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+.st-app.is-narrow { grid-template-columns: minmax(0, 1fr); padding: 12px 12px calc(76px + env(safe-area-inset-bottom, 0px)); }
 .st-main { position: relative; z-index: 1; }
 .st-side, .st-studio, .st-topnav { z-index: 2; }
 
