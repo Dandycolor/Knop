@@ -374,8 +374,9 @@ export function ThemeStudioPanel({
   position = "top-left",
   defaultOpen = false,
   hotkey = "k",
+  offset = 16,
   children,
-}: ThemeStudioProps & { position?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; defaultOpen?: boolean; hotkey?: string | null }) {
+}: ThemeStudioProps & { position?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; defaultOpen?: boolean; hotkey?: string | null; offset?: number }) {
   const [shown, setShown] = useState(true)
   useEffect(() => {
     if (!hotkey) return
@@ -391,7 +392,7 @@ export function ThemeStudioPanel({
   if (!shown) return null
   return (
     <KnopScope theme={lib.theme} className="kn-studio-host">
-      <FloatingPanel title="Theme studio" position={position} defaultOpen={defaultOpen} width={300}>
+      <FloatingPanel title="Theme studio" position={position} defaultOpen={defaultOpen} width={300} offset={offset}>
         <ThemeStudio lib={lib} onSaveFile={onSaveFile} fileLabel={fileLabel}>
           {children}
         </ThemeStudio>
