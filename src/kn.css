@@ -13,8 +13,8 @@
 .knop-scope {
   --kn-panel: hsla(0 0% 9% / 0.78);
   --kn-panel-solid: hsla(0 0% 9% / 1);
-  --kn-well: hsla(0 0% 17% / 0.96);
-  --kn-well-hover: hsla(0 0% 21% / 1);
+  --kn-well: rgba(247, 247, 247, 0.12);
+  --kn-well-hover: rgba(247, 247, 247, 0.18);
   --kn-text: hsla(0 0% 97% / 0.95);
   --kn-dim: hsla(0 0% 97% / 0.62);
   --kn-faint: hsla(0 0% 97% / 0.38);
@@ -125,7 +125,8 @@
 .kn-panel {
   display: flex;
   flex-direction: column;
-  background: var(--kn-panel);
+  background-color: var(--kn-panel);
+  background-image: var(--kn-panel-sheen, none);
   -webkit-backdrop-filter: blur(var(--kn-blur));
   backdrop-filter: blur(var(--kn-blur));
   border-radius: var(--kn-radius);

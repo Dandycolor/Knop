@@ -5,6 +5,8 @@ import { DEFAULT_THEME, patchTheme, themeToVars, type KnopTheme } from "./theme"
 
 interface KnopCtx {
   theme: KnopTheme
+  /** background colour the panels float over (see PaletteContext) */
+  ground?: string
   /** Element carrying the theme CSS vars — popovers portal into it. */
   scopeEl: HTMLElement | null
 }
@@ -20,20 +22,23 @@ export function useKnopTheme(): KnopCtx {
  *  Everything inside (and every popover opened from inside) uses that theme. */
 export function KnopScope({
   theme,
+  ground,
   children,
   className = "",
   style,
   as: Tag = "div",
 }: {
   theme: KnopTheme
+  /** Background colour behind the panels: enables Follow background and transparency-aware contrast */
+  ground?: string
   children: ReactNode
   className?: string
   style?: CSSProperties
   as?: "div" | "section" | "main" | "aside"
 }) {
   const [scopeEl, setScopeEl] = useState<HTMLElement | null>(null)
-  const value = useMemo(() => ({ theme, scopeEl }), [theme, scopeEl])
-  const vars = themeToVars(theme) as CSSProperties
+  const value = useMemo(() => ({ theme, scopeEl, ground }), [theme, scopeEl, ground])
+  const vars = themeToVars(theme, { ground }) as CSSProperties
   return (
     <Ctx.Provider value={value}>
       <Tag ref={setScopeEl as never} className={`knop-scope ${className}`} style={{ ...vars, colorScheme: theme.mode, ...style }}>

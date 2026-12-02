@@ -1,6 +1,6 @@
 {
   "name": "knop",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Knop (Knopika) — Sava's UI design system: Knopika ground UI (kk-*) and the Knop panels kit (kn-*): tokens, theme engines, components, icons, sounds.",
   "type": "module",
   "sideEffects": [

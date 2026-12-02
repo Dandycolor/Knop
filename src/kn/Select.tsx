@@ -24,7 +24,7 @@ export function Popover({
   align?: "start" | "end"
   role?: string
 }) {
-  const { theme, scopeEl } = useKnopTheme()
+  const { theme, scopeEl, ground } = useKnopTheme()
   const box = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number; w: number } | null>(null)
 
@@ -48,7 +48,7 @@ export function Popover({
   }, [open, anchor, width, align])
 
   if (!open || typeof document === "undefined") return null
-  const vars = scopeEl ? {} : (themeToVars(theme) as CSSProperties)
+  const vars = scopeEl ? {} : (themeToVars(theme, { ground }) as CSSProperties)
   return createPortal(
     <div
       ref={box}

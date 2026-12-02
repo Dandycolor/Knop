@@ -53,6 +53,12 @@ export interface KnopTheme {
   accent: string
   /** While true, accent follows panel hue/saturation */
   accentAuto: boolean
+  /** 0..100 — how much the panel takes the hue/saturation of the background it floats over (needs a ground colour) */
+  groundTint: number
+  /** 0..100 — contrast of controls (wells, fills) against the panel */
+  ctlContrast: number
+  /** 0..100 — soft top highlight on the panel glass */
+  sheen: number
 }
 
 export const FONTS: Record<string, { label: string; stack: string }> = {
@@ -114,6 +120,9 @@ export const DEFAULT_THEME: KnopTheme = {
   fontSize: 13,
   accent: deriveAccent(0, 0, true),
   accentAuto: true,
+  groundTint: 0,
+  ctlContrast: 50,
+  sheen: 0,
 }
 
 export interface ThemePreset {
@@ -198,44 +207,112 @@ export interface KnopPalette {
   canvas: string
   dot: string
   shadow: string
+  sheen: string
+  /** ink is light (panel reads dark) */
+  dark: boolean
 }
 
-export function derivePalette(t: KnopTheme): KnopPalette {
-  // Derive from the actual panel lightness, not the mode flag:
-  // dragging Lightness across the mid-point must never break contrast.
-  const dark = t.light < 55
-  const d = dark ? 1 : -1
-  const wellL = t.light + 8 * d
-  // Ink colours are one base colour at different alpha — contrast comes from the panel itself.
-  const inkS = Math.min(t.sat, dark ? 20 : 30)
-  const inkL = dark ? 97 : 8
+type RGB = [number, number, number]
+const hexRgb = (hex: string): RGB => {
+  const m = hex.replace("#", "")
+  const v = parseInt(m.length === 3 ? m.split("").map((c) => c + c).join("") : m.slice(0, 6), 16) || 0
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255]
+}
+const hslRgb = (h: number, s: number, l: number): RGB => hexRgb(hslToHex(h, s, l))
+const rgbHsl = ([r, g, b]: RGB): [number, number, number] => {
+  const [rn, gn, bn] = [r / 255, g / 255, b / 255]
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const l = (max + min) / 2
+  const d = max - min
+  let h = 0
+  if (d > 0) {
+    if (max === rn) h = ((gn - bn) / d) % 6
+    else if (max === gn) h = (bn - rn) / d + 2
+    else h = (rn - gn) / d + 4
+    h = (h * 60 + 360) % 360
+  }
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  return [h, s * 100, l * 100]
+}
+const relLum = ([r, g, b]: RGB) => {
+  const f = (v: number) => {
+    v /= 255
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+  }
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+}
+const mixRgb = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t) as RGB
+const rgba = ([r, g, b]: RGB, a = 1) => `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${+a.toFixed(3)})`
+/** shortest-path hue interpolation */
+const lerpHue = (a: number, b: number, t: number) => {
+  const d = ((b - a + 540) % 360) - 180
+  return (a + d * t + 360) % 360
+}
+
+export interface PaletteContext {
+  /** Colour of the background the panels float over. Enables groundTint and contrast that accounts for transparency. */
+  ground?: string
+}
+
+/** The panel's own colour after groundTint is applied. */
+export function panelColor(t: KnopTheme, ctx: PaletteContext = {}): { h: number; s: number; l: number } {
+  let h = t.hue
+  let s = t.sat
+  if (ctx.ground && t.groundTint > 0) {
+    const [gh, gs] = rgbHsl(hexRgb(ctx.ground))
+    const k = t.groundTint / 100
+    if (gs > 4) h = s > 4 ? lerpHue(h, gh, k) : gh
+    s = s + (Math.min(gs, 80) - s) * k
+  }
+  return { h, s, l: t.light }
+}
+
+export function derivePalette(t: KnopTheme, ctx: PaletteContext = {}): KnopPalette {
+  const pc = panelColor(t, ctx)
+  const panelRgb = hslRgb(pc.h, pc.s, pc.l)
+  // What the eye actually sees: the translucent panel over the background (or over itself when unknown).
+  const behind = ctx.ground ? hexRgb(ctx.ground) : panelRgb
+  const seen = mixRgb(behind, panelRgb, Math.min(1, t.alpha + 0.12)) // + a little for the blur's averaging
+  const dark = relLum(seen) < 0.3
+  // One ink colour; every control is that ink at some alpha over the panel, so controls inherit
+  // the panel's hue, transparency and blur instead of sitting on top as foreign opaque blocks.
+  const ink: RGB = dark ? hslRgb(pc.h, Math.min(pc.s, 18), 97) : hslRgb(pc.h, Math.min(pc.s, 30), 9)
+  const c = Math.max(0, Math.min(100, t.ctlContrast ?? 50)) / 100
+  const wellA = dark ? 0.04 + 0.16 * c : 0.035 + 0.11 * c
+  const hoverA = wellA + (dark ? 0.06 : 0.05)
+  const fillA = wellA + (dark ? 0.1 + 0.08 * c : 0.07 + 0.06 * c)
+  const sheenA = (t.sheen ?? 0) / 100
   return {
-    panel: hsla(t.hue, t.sat, t.light, t.alpha),
-    panelSolid: hsla(t.hue, t.sat, t.light),
-    well: hsla(t.hue, t.sat, wellL, Math.min(1, t.alpha + 0.18)),
-    wellHover: hsla(t.hue, t.sat, wellL + 4 * d, Math.min(1, t.alpha + 0.22)),
-    text: hsla(t.hue, inkS, inkL, 0.95),
-    dim: hsla(t.hue, inkS, inkL, 0.62),
-    faint: hsla(t.hue, inkS, inkL, 0.38),
-    // solid ink pulled 20% toward the panel — never pure white or pure black
-    thumb: hsla(t.hue, inkS, inkL + (t.light - inkL) * 0.2),
-    thumbShadow: dark ? "0 1px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.12)" : "0 1px 2px rgba(0,0,0,.18)",
-    border: hsla(t.hue, inkS, inkL, 0.22 * (t.stroke / 100)),
-    ctlBorder: hsla(t.hue, inkS, inkL, 0.18 * (t.ctlStroke / 100)),
-    sliderFill: hsla(t.hue, inkS, inkL, dark ? 0.16 : 0.1),
+    panel: rgba(panelRgb, t.alpha),
+    panelSolid: rgba(mixRgb(seen, panelRgb, 0.35)),
+    well: rgba(ink, wellA),
+    wellHover: rgba(ink, hoverA),
+    text: rgba(ink, 0.96),
+    dim: rgba(ink, dark ? 0.68 : 0.66),
+    faint: rgba(ink, dark ? 0.44 : 0.46),
+    // solid ink pulled 15% toward what's behind — never pure white or black
+    thumb: rgba(mixRgb(ink, seen, 0.15)),
+    thumbShadow: dark ? "0 1px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.12)" : "0 1px 3px rgba(0,0,0,.22)",
+    border: rgba(ink, 0.24 * (t.stroke / 100)),
+    ctlBorder: rgba(ink, 0.22 * (t.ctlStroke / 100)),
+    sliderFill: rgba(ink, fillA),
     accent: t.accent,
     onAccent: hexLuminance(t.accent) > 0.45 ? "#141414" : "#fafafa",
-    canvas: hsla(t.hue, Math.min(t.sat, 20), dark ? Math.max(t.light - 5, 4) : Math.min(t.light + 4, 99)),
-    dot: hsla(t.hue, inkS, inkL, 0.08),
-    shadow: dark ? "0 12px 40px rgba(0,0,0,.35)" : "0 10px 30px rgba(0,0,0,.10)",
+    canvas: ctx.ground ?? hsla(pc.h, Math.min(pc.s, 20), dark ? Math.max(pc.l - 5, 4) : Math.min(pc.l + 4, 99)),
+    dot: rgba(ink, 0.08),
+    shadow: dark ? "0 12px 40px rgba(0,0,0,.35)" : "0 10px 30px rgba(0,0,0,.12)",
+    sheen: sheenA > 0 ? `linear-gradient(180deg, ${rgba(dark ? [255, 255, 255] : [255, 255, 255], 0.14 * sheenA)}, transparent 42%)` : "none",
+    dark,
   }
 }
 
-export function themeToVars(t: KnopTheme): Record<string, string> {
-  const p = derivePalette(t)
+export function themeToVars(t: KnopTheme, ctx: PaletteContext = {}): Record<string, string> {
+  const p = derivePalette(t, ctx)
   return {
     "--kn-panel": p.panel,
     "--kn-panel-solid": p.panelSolid,
+    "--kn-panel-sheen": p.sheen,
     "--kn-well": p.well,
     "--kn-well-hover": p.wellHover,
     "--kn-text": p.text,
@@ -264,8 +341,8 @@ export function themeToVars(t: KnopTheme): Record<string, string> {
 
 /* ---------- export / import ---------- */
 
-export function exportCssVars(t: KnopTheme, selector = ".knop-scope"): string {
-  const body = Object.entries(themeToVars(t))
+export function exportCssVars(t: KnopTheme, selector = ".knop-scope", ctx: PaletteContext = {}): string {
+  const body = Object.entries(themeToVars(t, ctx))
     .map(([k, v]) => `  ${k}: ${v};`)
     .join("\n")
   return `/* Knop theme */\n${selector} {\n${body}\n}`

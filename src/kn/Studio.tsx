@@ -300,9 +300,12 @@ export function ThemeStudio({ lib, onSaveFile, fileLabel = "theme file", childre
         <SliderRow label="Blur" value={theme.blur} max={60} onChange={(blur) => patch({ blur })} format={px} />
         <SliderRow label="Rounding" value={theme.radius} max={32} onChange={(radius) => patch({ radius })} format={px} />
         <SliderRow label="Stroke" value={theme.stroke} onChange={(stroke) => patch({ stroke })} format={pct} />
+        <SliderRow label="Sheen" value={theme.sheen} onChange={(sheen) => patch({ sheen })} format={pct} hint="Soft highlight at the top of the glass" />
+        <SliderRow label="Follow background" value={theme.groundTint} onChange={(groundTint) => patch({ groundTint })} format={pct} hint="Panel takes the hue and saturation of the background behind it" />
       </Folder>
 
       <Folder title="Controls">
+        <SliderRow label="Contrast" value={theme.ctlContrast} onChange={(ctlContrast) => patch({ ctlContrast })} format={pct} hint="How much controls stand out from the panel" />
         <SliderRow label="Radius" value={theme.ctlRadius} max={20} onChange={(ctlRadius) => patch({ ctlRadius })} format={px} />
         <SliderRow label="Stroke" value={theme.ctlStroke} onChange={(ctlStroke) => patch({ ctlStroke })} format={pct} />
         <SliderRow label="Padding" value={theme.pad} min={6} max={28} onChange={(pad) => patch({ pad })} format={px} />
@@ -375,8 +378,9 @@ export function ThemeStudioPanel({
   defaultOpen = false,
   hotkey = "k",
   offset = 16,
+  ground,
   children,
-}: ThemeStudioProps & { position?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; defaultOpen?: boolean; hotkey?: string | null; offset?: number }) {
+}: ThemeStudioProps & { position?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; defaultOpen?: boolean; hotkey?: string | null; offset?: number; ground?: string }) {
   const [shown, setShown] = useState(true)
   useEffect(() => {
     if (!hotkey) return
@@ -391,7 +395,7 @@ export function ThemeStudioPanel({
   }, [hotkey])
   if (!shown) return null
   return (
-    <KnopScope theme={lib.theme} className="kn-studio-host">
+    <KnopScope theme={lib.theme} ground={ground} className="kn-studio-host">
       <FloatingPanel title="Theme studio" position={position} defaultOpen={defaultOpen} width={300} offset={offset}>
         <ThemeStudio lib={lib} onSaveFile={onSaveFile} fileLabel={fileLabel}>
           {children}
