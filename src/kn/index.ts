@@ -20,3 +20,4 @@ export {
 export { PresetBar, type PresetItem } from "./Presets"
 export { FloatingPanel } from "./Floating"
 export { useControls, ControlsBody, controlsToJson, type ControlsConfig, type ControlSpec, type ControlValues, type ControlsKit } from "./Controls"
+export { ThemeStudio, ThemeStudioPanel, useThemeLibrary, type ThemeLibrary, type ThemeLibraryOptions, type ThemeStudioProps } from "./Studio"

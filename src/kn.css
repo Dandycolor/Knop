@@ -625,3 +625,14 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- theme studio ---------- */
+.kn-studio-host { display: contents; }
+.kn-modal { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.5); animation: kn-pop 0.15s; }
+.kn-modal-box { width: min(580px, 94vw); }
+.kn-code { margin: 0; padding: 12px 14px; max-height: 360px; overflow: auto; background: var(--kn-well); border-radius: var(--kn-ctl-radius); font: 12px/1.6 "IBM Plex Mono", ui-monospace, monospace; color: var(--kn-text); white-space: pre; }
+.kn-btnrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kn-modbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: var(--kn-ctl-radius); background: color-mix(in srgb, var(--kn-accent) 14%, transparent); color: var(--kn-dim); font-size: calc(var(--kn-fs) - 1px); }
+.kn-link { color: var(--kn-dim) !important; text-decoration: underline dotted; text-underline-offset: 2px; font-size: calc(var(--kn-fs) - 1px); border-radius: 4px; flex: none; }
+.kn-link:hover { color: var(--kn-text) !important; }
+.kn-inline-tools { display: inline-flex; align-items: center; gap: 6px; }

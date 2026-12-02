@@ -571,6 +571,38 @@ const kit = useControls({
     ],
   },
   {
+    id: "studio",
+    group: "Patterns",
+    name: "ThemeStudio",
+    isNew: true,
+    desc: "The theme studio from this site as a component. Embed it in any app as a floating dev panel, tune the theme on the real interface and save it straight into the project's theme file.",
+    Demo: () => (
+      <>
+        <Caption>The panel on the right of this site is ThemeStudio. In an app, ThemeStudioPanel floats over the UI; Alt+K hides / shows it.</Caption>
+        <MetaRow label="Project file" value="base → first, locked" />
+        <MetaRow label="Save to file" value="onSaveFile(json)" />
+        <MetaRow label="Storage" value="localStorage, per key" />
+      </>
+    ),
+    code: `import theme from "@/theme/polya.json"
+import { KnopScope, ThemeStudioPanel, useThemeLibrary, parseTheme } from "knop/kn"
+
+const base = parseTheme(theme)!.theme
+const lib = useThemeLibrary({ base, baseName: "polya.json", storageKey: "polya:studio" })
+const live = devMode ? lib.theme : base
+
+<KnopScope theme={live}>…app panels…</KnopScope>
+{devMode && (
+  <ThemeStudioPanel lib={lib} fileLabel="polya.json"
+    onSaveFile={(json) => fetch("/api/dev/theme", { method: "POST", body: json })} />
+)}`,
+    props: [
+      ["useThemeLibrary({ base, baseName, storageKey, hideBuiltIns })", "", "Library state; resets the draft when the file changes"],
+      ["onSaveFile(json, theme)", "async", "Shows “Save to …”; enabled when the theme differs from the file"],
+      ["children", "ReactNode", "Extra folders at the end"],
+    ],
+  },
+  {
     id: "slider",
     group: "Inputs",
     name: "Slider",

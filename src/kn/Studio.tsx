@@ -1,71 +1,113 @@
-/* Theme studio: pick a theme (built-in or yours), edit it live, save / save as / duplicate / rename / delete,
-   import & export. Everything persists in localStorage. */
-import { useEffect, useMemo, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import {
-  Panel, Row, Folder, Segmented, SliderRow, ScrubField, SelectRow, ColorPicker, KnButton, Tabs, Toggle, PresetBar, TextArea, Caption,
-  useKnopTheme, FONTS, PRESETS, DEFAULT_THEME, exportCssVars, exportJson, exportTailwind, parseTheme, patchTheme, sameTheme, derivePalette,
-  type KnopTheme, type PresetItem,
-} from "../src/kn"
+"use client"
 
-export type Backdrop = "dots" | "bloom" | "poster"
+/* Theme studio, shipped in the package so any app can embed it:
+   pick a theme (project file, built-in or saved), edit it live, save / save as / duplicate / rename / delete,
+   import & export, and — when the host gives a writer — save straight into the project's theme file. */
+
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
+import { KnButton } from "./Buttons"
+import { ColorPicker } from "./Color"
+import { useKnopTheme, KnopScope } from "./context"
+import { FloatingPanel } from "./Floating"
+import { ScrubField } from "./Number"
+import { Caption, Folder, Panel, Row } from "./Panel"
+import { PresetBar, type PresetItem } from "./Presets"
+import { Segmented, Tabs, Toggle } from "./Segmented"
+import { SelectRow } from "./Select"
+import { SliderRow } from "./Slider"
+import { TextArea } from "./Text"
+import {
+  DEFAULT_THEME, FONTS, PRESETS, derivePalette, exportCssVars, exportJson, exportTailwind, parseTheme, patchTheme, sameTheme,
+  type KnopTheme,
+} from "./theme"
+
 interface UserTheme {
   id: string
   name: string
   theme: KnopTheme
 }
-interface Stored {
-  user: UserTheme[]
-  activeId: string
-  draft: KnopTheme
-  backdrop: Backdrop
-}
 
-const KEY = "knop:studio:v1"
-const load = (): Stored | null => {
-  try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "null")
-    if (!s || !Array.isArray(s.user)) return null
-    return { ...s, draft: parseTheme(s.draft)?.theme ?? DEFAULT_THEME }
-  } catch {
-    return null
-  }
-}
+const BASE_ID = "__base"
 const uid = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+const sig = (t?: KnopTheme) => (t ? JSON.stringify(t) : "")
 
-export function useThemeLibrary() {
-  const initial = useMemo(load, [])
+export interface ThemeLibraryOptions {
+  /** localStorage key for saved themes and the working draft */
+  storageKey?: string
+  /** The project's own theme (e.g. imported from theme.json). Shown first, locked, and used as the start.
+   *  When the file changes (git pull, save-to-file), the draft resets to it. */
+  base?: KnopTheme
+  baseName?: string
+  /** Hide the built-in presets from the list */
+  hideBuiltIns?: boolean
+}
+
+export function useThemeLibrary({ storageKey = "knop:studio:v1", base, baseName = "Project theme", hideBuiltIns }: ThemeLibraryOptions = {}) {
+  const baseSig = sig(base)
+  const initial = useMemo(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem(storageKey) ?? "null")
+      if (!s || !Array.isArray(s.user)) return null
+      // the project file changed since the draft was made → start from the file
+      if (base && s.baseSig !== baseSig) return { ...s, activeId: BASE_ID, draft: base }
+      return { ...s, draft: parseTheme(s.draft)?.theme ?? base ?? DEFAULT_THEME }
+    } catch {
+      return null
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const [user, setUser] = useState<UserTheme[]>(initial?.user ?? [])
-  const [activeId, setActiveId] = useState(initial?.activeId ?? "graphite")
-  const [theme, setTheme] = useState<KnopTheme>(initial?.draft ?? PRESETS[0].theme)
-  const [backdrop, setBackdrop] = useState<Backdrop>(initial?.backdrop ?? "dots")
+  const [activeId, setActiveId] = useState<string>(initial?.activeId ?? (base ? BASE_ID : PRESETS[0].id))
+  const [theme, setTheme] = useState<KnopTheme>(initial?.draft ?? base ?? PRESETS[0].theme)
+  const [extra, setExtra] = useState<Record<string, unknown>>(initial?.extra ?? {})
+
+  // project file updated while open (HMR after save-to-file) → follow it
+  const lastBase = useRef(baseSig)
+  useEffect(() => {
+    if (!base || lastBase.current === baseSig) return
+    lastBase.current = baseSig
+    setActiveId(BASE_ID)
+    setTheme(base)
+  }, [baseSig]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ user, activeId, draft: theme, backdrop }))
+      localStorage.setItem(storageKey, JSON.stringify({ user, activeId, draft: theme, extra, baseSig }))
     } catch {
       /* storage unavailable — keep working in memory */
     }
-  }, [user, activeId, theme, backdrop])
+  }, [user, activeId, theme, extra, baseSig, storageKey])
 
-  const all = [...PRESETS.map((p) => ({ id: p.id, name: p.label, theme: p.theme, locked: true })), ...user.map((u) => ({ ...u, locked: false }))]
+  const all = [
+    ...(base ? [{ id: BASE_ID, name: baseName, theme: base, locked: true }] : []),
+    ...(hideBuiltIns ? [] : PRESETS.map((p) => ({ id: p.id, name: p.label, theme: p.theme, locked: true }))),
+    ...user.map((u) => ({ ...u, locked: false })),
+  ]
   const source = all.find((t) => t.id === activeId)
   const modified = source ? !sameTheme(source.theme, theme) : true
-  const uniq = (base: string) => {
-    let n = base
-    for (let k = 2; all.some((t) => t.name === n); k++) n = `${base} ${k}`
+  const uniq = (b: string) => {
+    let n = b
+    for (let k = 2; all.some((t) => t.name === n); k++) n = `${b} ${k}`
     return n
   }
 
   return {
     theme,
+    setTheme,
     patch: (p: Partial<KnopTheme>) => setTheme((t) => patchTheme(t, p)),
-    backdrop,
-    setBackdrop,
+    /** free-form per-app settings stored with the library (e.g. a preview backdrop) */
+    extra,
+    setExtra: (k: string, v: unknown) => setExtra((e) => ({ ...e, [k]: v })),
     items: all.map<PresetItem>((t) => ({ id: t.id, name: t.name, locked: t.locked, swatch: derivePalette(t.theme).panelSolid })),
     activeId,
     activeName: source?.name ?? "Unsaved",
+    activeLocked: !!source?.locked,
+    isBase: activeId === BASE_ID,
+    hasBase: !!base,
     modified,
+    /** current theme differs from the project file */
+    differsFromBase: base ? !sameTheme(base, theme) : false,
     select: (id: string) => {
       const t = all.find((x) => x.id === id)
       if (!t) return
@@ -82,8 +124,7 @@ export function useThemeLibrary() {
       const t = all.find((x) => x.id === id)
       if (!t) return
       const nid = uid()
-      // duplicating the active theme keeps your unsaved edits
-      const th = id === activeId ? theme : t.theme
+      const th = id === activeId ? theme : t.theme // duplicating the active one keeps unsaved edits
       setUser((u) => [...u, { id: nid, name: uniq(`${t.name} copy`), theme: th }])
       setActiveId(nid)
       setTheme({ ...th })
@@ -92,8 +133,9 @@ export function useThemeLibrary() {
     remove: (id: string) => {
       setUser((u) => u.filter((x) => x.id !== id))
       if (id === activeId) {
-        setActiveId(PRESETS[0].id)
-        setTheme(PRESETS[0].theme)
+        const first = all[0]
+        setActiveId(first.id)
+        setTheme(first.theme)
       }
     },
     revert: () => source && setTheme({ ...source.theme }),
@@ -111,16 +153,17 @@ export function useThemeLibrary() {
 export type ThemeLibrary = ReturnType<typeof useThemeLibrary>
 
 /* portal to the theme scope: a fixed element inside a blurred panel would be trapped by backdrop-filter */
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const { scopeEl } = useKnopTheme()
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose()
     window.addEventListener("keydown", k)
     return () => window.removeEventListener("keydown", k)
   }, [onClose])
+  if (typeof document === "undefined") return null
   return createPortal(
-    <div className="st-modal" onPointerDown={(e) => e.target === e.currentTarget && onClose()} role="presentation">
-      <div role="dialog" aria-modal="true" aria-label={title} style={{ width: "min(580px, 94vw)" }}>
+    <div className="kn-modal" onPointerDown={(e) => e.target === e.currentTarget && onClose()} role="presentation">
+      <div role="dialog" aria-modal="true" aria-label={title} className="kn-modal-box">
         <Panel title={title} onClose={onClose}>
           {children}
         </Panel>
@@ -131,7 +174,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 function ExportDialog({ lib, onClose }: { lib: ThemeLibrary; onClose: () => void }) {
-  const [fmt, setFmt] = useState("css")
+  const [fmt, setFmt] = useState("json")
   const [copied, setCopied] = useState(false)
   const code = fmt === "css" ? exportCssVars(lib.theme) : fmt === "json" ? exportJson(lib.theme, lib.activeName) : exportTailwind(lib.theme)
   const copy = async () => {
@@ -144,18 +187,17 @@ function ExportDialog({ lib, onClose }: { lib: ThemeLibrary; onClose: () => void
     }
   }
   const download = () => {
-    const ext = fmt === "json" ? "json" : fmt === "css" ? "css" : "js"
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob([code], { type: "text/plain" }))
-    a.download = `${lib.activeName.toLowerCase().replace(/\W+/g, "-")}.${ext}`
+    a.download = `${lib.activeName.toLowerCase().replace(/\W+/g, "-")}.${fmt === "json" ? "json" : fmt === "css" ? "css" : "js"}`
     a.click()
     URL.revokeObjectURL(a.href)
   }
   return (
     <Modal title={`Export · ${lib.activeName}`} onClose={onClose}>
-      <Tabs value={fmt} onChange={setFmt} options={[{ value: "css", label: "CSS variables" }, { value: "json", label: "JSON" }, { value: "tw", label: "Tailwind" }]} />
-      <pre className="st-code kn-scroll">{code}</pre>
-      <div className="st-btnrow">
+      <Tabs value={fmt} onChange={setFmt} options={[{ value: "json", label: "JSON" }, { value: "css", label: "CSS variables" }, { value: "tw", label: "Tailwind" }]} />
+      <pre className="kn-code kn-scroll">{code}</pre>
+      <div className="kn-btnrow">
         <KnButton variant="accent" style={{ flex: 1 }} onClick={copy}>
           {copied ? "Copied ✓" : "Copy"}
         </KnButton>
@@ -176,10 +218,10 @@ function ImportDialog({ lib, onClose }: { lib: ThemeLibrary; onClose: () => void
   }
   return (
     <Modal title="Import theme" onClose={onClose}>
-      <Caption>Paste JSON exported from the studio (or from the old app's Export → JSON). Missing keys get defaults.</Caption>
+      <Caption>Paste JSON exported from a Knop studio. Missing keys get defaults.</Caption>
       <TextArea value={text} onChange={(v) => (setText(v), setErr(""))} rows={8} maxRows={14} placeholder='{ "name": "My theme", "hue": 220, … }' aria-label="Theme JSON" />
       {err && <Caption>⚠ {err}</Caption>}
-      <div className="st-btnrow">
+      <div className="kn-btnrow">
         <KnButton variant="accent" style={{ flex: 1 }} disabled={!text.trim()} onClick={() => go(text)}>
           Import
         </KnButton>
@@ -190,32 +232,48 @@ function ImportDialog({ lib, onClose }: { lib: ThemeLibrary; onClose: () => void
   )
 }
 
-/** The configurator itself — built with the kit's own controls. */
-export function StudioBody({ lib }: { lib: ThemeLibrary }) {
+export interface ThemeStudioProps {
+  lib: ThemeLibrary
+  /** Write the current theme into the project's theme file. Shows a "Save to <fileLabel>" button. */
+  onSaveFile?: (json: string, theme: KnopTheme) => Promise<void> | void
+  fileLabel?: string
+  /** Extra folders / rows at the end (e.g. a preview backdrop switch) */
+  children?: ReactNode
+}
+
+/** The configurator body — built with the kit's own controls. Put it in a Panel or use ThemeStudioPanel. */
+export function ThemeStudio({ lib, onSaveFile, fileLabel = "theme file", children }: ThemeStudioProps) {
   const { theme, patch } = lib
   const [dialog, setDialog] = useState<"export" | "import" | null>(null)
+  const [fileState, setFileState] = useState<"" | "saving" | "saved" | "error">("")
   const px = (v: number) => `${Math.round(v)}px`
   const pct = (v: number) => `${Math.round(v)}%`
+  const saveFile = async () => {
+    if (!onSaveFile) return
+    setFileState("saving")
+    try {
+      await onSaveFile(exportJson(theme, lib.activeName), theme)
+      setFileState("saved")
+      setTimeout(() => setFileState(""), 1800)
+    } catch {
+      setFileState("error")
+    }
+  }
   return (
     <>
-      <PresetBar
-        items={lib.items}
-        activeId={lib.activeId}
-        modified={lib.modified}
-        onSelect={lib.select}
-        onSave={lib.save}
-        onSaveAs={lib.saveAs}
-        onDuplicate={lib.duplicate}
-        onRename={lib.rename}
-        onDelete={lib.remove}
-      />
+      <PresetBar items={lib.items} activeId={lib.activeId} modified={lib.modified} onSelect={lib.select} onSave={lib.save} onSaveAs={lib.saveAs} onDuplicate={lib.duplicate} onRename={lib.rename} onDelete={lib.remove} />
       {lib.modified && (
-        <div className="st-modbar">
-          <span>{lib.items.find((i) => i.id === lib.activeId)?.locked ? "Built-in edited — save as your own" : "Unsaved changes"}</span>
-          <button type="button" className="st-link" onClick={lib.revert}>
+        <div className="kn-modbar">
+          <span>{lib.activeLocked ? (lib.isBase ? "Edited — save to the file or as your own" : "Built-in edited — save as your own") : "Unsaved changes"}</span>
+          <button type="button" className="kn-link" onClick={lib.revert}>
             Revert
           </button>
         </div>
+      )}
+      {onSaveFile && (
+        <KnButton variant={lib.differsFromBase ? "accent" : "ghost"} disabled={(!lib.differsFromBase && lib.hasBase) || fileState === "saving"} onClick={saveFile}>
+          {fileState === "saving" ? "Saving…" : fileState === "saved" ? "Saved ✓" : fileState === "error" ? "Couldn't save — retry" : `Save to ${fileLabel}`}
+        </KnButton>
       )}
 
       <Folder title="Theme">
@@ -223,9 +281,9 @@ export function StudioBody({ lib }: { lib: ThemeLibrary }) {
           <Segmented value={theme.mode} onChange={(mode) => patch({ mode })} options={[{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }]} />
         </Row>
         <Row label="Accent" hint={theme.accentAuto ? "Follows panel hue & saturation" : "Custom"}>
-          <span className="st-inline">
+          <span className="kn-inline-tools">
             {!theme.accentAuto && (
-              <button type="button" onClick={() => patch({ accentAuto: true })} className="st-link">
+              <button type="button" onClick={() => patch({ accentAuto: true })} className="kn-link">
                 auto
               </button>
             )}
@@ -290,13 +348,9 @@ export function StudioBody({ lib }: { lib: ThemeLibrary }) {
         </Row>
       </Folder>
 
-      <Folder title="Canvas" defaultOpen={false}>
-        <Row label="Backdrop" hint="Preview background behind the panels">
-          <Segmented<Backdrop> value={lib.backdrop} onChange={lib.setBackdrop} options={[{ value: "dots", label: "Dots" }, { value: "bloom", label: "Bloom" }, { value: "poster", label: "Poster" }]} />
-        </Row>
-      </Folder>
+      {children}
 
-      <div className="st-btnrow">
+      <div className="kn-btnrow">
         <KnButton style={{ flex: 1 }} onClick={() => setDialog("import")}>
           Import
         </KnButton>
@@ -307,5 +361,41 @@ export function StudioBody({ lib }: { lib: ThemeLibrary }) {
       {dialog === "export" && <ExportDialog lib={lib} onClose={() => setDialog(null)} />}
       {dialog === "import" && <ImportDialog lib={lib} onClose={() => setDialog(null)} />}
     </>
+  )
+}
+
+/** Drop-in dev panel: a floating, draggable, collapsible theme studio over your app.
+ *  It themes itself with the theme being edited, so you see changes on the panel too.
+ *  Toggle with Alt+K (or pass `hotkey`). */
+export function ThemeStudioPanel({
+  lib,
+  onSaveFile,
+  fileLabel,
+  position = "top-left",
+  defaultOpen = false,
+  hotkey = "k",
+  children,
+}: ThemeStudioProps & { position?: "top-right" | "top-left" | "bottom-right" | "bottom-left"; defaultOpen?: boolean; hotkey?: string | null }) {
+  const [shown, setShown] = useState(true)
+  useEffect(() => {
+    if (!hotkey) return
+    const on = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === hotkey && !(e.target as HTMLElement)?.closest?.("input,textarea")) {
+        e.preventDefault()
+        setShown((s) => !s)
+      }
+    }
+    window.addEventListener("keydown", on)
+    return () => window.removeEventListener("keydown", on)
+  }, [hotkey])
+  if (!shown) return null
+  return (
+    <KnopScope theme={lib.theme} className="kn-studio-host">
+      <FloatingPanel title="Theme studio" position={position} defaultOpen={defaultOpen} width={300}>
+        <ThemeStudio lib={lib} onSaveFile={onSaveFile} fileLabel={fileLabel}>
+          {children}
+        </ThemeStudio>
+      </FloatingPanel>
+    </KnopScope>
   )
 }

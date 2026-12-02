@@ -7,9 +7,24 @@ import "@fontsource-variable/roboto-mono"
 import "@fontsource/ibm-plex-mono"
 import "../src/kn.css"
 import "./site.css"
-import { KnopScope, Panel, SearchField, Badge, KnButton, Caption, FloatingPanel, Segmented, MetaRow, themeToVars, derivePalette, exportCssVars, KnIcons } from "../src/kn"
+import { KnopScope, Panel, SearchField, Badge, KnButton, Caption, FloatingPanel, Segmented, MetaRow, Row, Folder, themeToVars, derivePalette, exportCssVars, KnIcons, ThemeStudio, useThemeLibrary, type ThemeLibrary } from "../src/kn"
 import { ENTRIES, GROUPS, type Entry } from "./catalog"
-import { StudioBody, useThemeLibrary, type ThemeLibrary } from "./studio"
+
+type Backdrop = "dots" | "bloom" | "poster"
+const backdropOf = (lib: ThemeLibrary) => ((lib.extra.backdrop as Backdrop) ?? "dots")
+
+/** Studio + the site-only preview backdrop switch */
+function StudioBody({ lib }: { lib: ThemeLibrary }) {
+  return (
+    <ThemeStudio lib={lib}>
+      <Folder title="Canvas" defaultOpen={false}>
+        <Row label="Backdrop" hint="Preview background behind the panels">
+          <Segmented<Backdrop> value={backdropOf(lib)} onChange={(v) => lib.setExtra("backdrop", v)} options={[{ value: "dots", label: "Dots" }, { value: "bloom", label: "Bloom" }, { value: "poster", label: "Poster" }]} />
+        </Row>
+      </Folder>
+    </ThemeStudio>
+  )
+}
 import Compositions from "./compositions"
 
 /* ---------- routing (hash) ---------- */
@@ -62,7 +77,7 @@ function Code({ code }: { code: string }) {
   )
 }
 
-function Backdrop({ kind }: { kind: ThemeLibrary["backdrop"] }) {
+function Backdrop({ kind }: { kind: Backdrop }) {
   if (kind === "dots") return <div className="st-backdrop kn-canvas" aria-hidden />
   if (kind === "bloom") return <div className="st-backdrop st-bloom" aria-hidden />
   return (
@@ -296,7 +311,7 @@ const theme = parseTheme(saved)!.theme   // or PRESETS[0].theme
 
 /* ---------- app ---------- */
 function App() {
-  const lib = useThemeLibrary()
+  const lib = useThemeLibrary({ storageKey: "knop:site:v1" })
   const route = useRoute()
   const narrow = useNarrow()
   const entry = route.startsWith("c/") ? ENTRIES.find((e) => e.id === route.slice(2)) : undefined
@@ -324,7 +339,7 @@ function App() {
 
   return (
     <KnopScope theme={lib.theme} className={`st-app ${narrow ? "is-narrow" : ""}`} style={{ background: "var(--kn-canvas)" }}>
-      <Backdrop kind={lib.backdrop} />
+      <Backdrop kind={backdropOf(lib)} />
       <Sidebar route={route} narrow={narrow} />
       <main className="st-main">{page}</main>
       {narrow ? (

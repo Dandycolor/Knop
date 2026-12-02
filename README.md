@@ -58,6 +58,9 @@ const kit = useControls({ radius: [24, 0, 64], visible: true, accent: "#a78bfa",
 <Panel title="Card"><ControlsBody kit={kit} /></Panel>     // kit.values.radius …
 ```
 
+**Theme studio in your app**: `ThemeStudioPanel` + `useThemeLibrary({ base })` float the studio over the
+real UI (dev only), with a "Save to theme file" hook — see the ThemeStudio page on the site.
+
 **Site** (`pnpm dev`): every component with a live demo, usage and props, plus the **theme studio** —
 pick a built-in or your own theme, edit it, save / save as / duplicate / rename / delete (kept in localStorage),
 import JSON, export CSS variables / JSON / Tailwind. `pnpm build:site` → `site/dist` (static; `vercel.json` included).

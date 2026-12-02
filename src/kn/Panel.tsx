@@ -14,7 +14,10 @@ export function Panel({
   className,
   width,
   style,
+  headClassName,
 }: {
+  /** Extra class on the header — e.g. a host app's drag handle */
+  headClassName?: string
   title?: ReactNode
   onClose?: () => void
   /** Extra header buttons, left of the close button */
@@ -28,7 +31,7 @@ export function Panel({
   return (
     <section className={cx("kn-panel", className)} style={{ width, ...style }}>
       {head && (
-        <header className="kn-panel-head">
+        <header className={cx("kn-panel-head", headClassName)}>
           <h3 className="kn-panel-title">{title}</h3>
           <div className="kn-panel-actions">
             {actions}
