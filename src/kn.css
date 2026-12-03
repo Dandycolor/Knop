@@ -37,7 +37,7 @@
   --kn-blur: 24px;
   --kn-slider-h: 30px;
   --kn-ctl-h: 32px;
-  --kn-font: "Inter Variable", Inter, system-ui, sans-serif;
+  --kn-font: Geist, "Inter Variable", system-ui, sans-serif;
   --kn-fs: 13px;
   --kn-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 

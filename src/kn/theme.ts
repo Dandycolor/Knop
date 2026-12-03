@@ -132,7 +132,7 @@ export const DEFAULT_THEME: KnopTheme = {
   ctlStroke: 50,
   pad: 14,
   gap: 8,
-  font: "inter",
+  font: "geist",
   fontSize: 13,
   accent: deriveAccent(0, 0, true),
   accentAuto: true,
@@ -186,17 +186,17 @@ export const PRESETS: ThemePreset[] = [
     theme: makeTheme({
       mode: "dark", hue: 0, sat: 0, light: 9, alpha: 0.78, blur: 60, radius: 24, ctlRadius: 13, sliderHeight: 41,
       labelMode: "inside", insideCenter: true, peekValue: true, thumbShape: "pill", thumbWidth: 3, thumbAutoHide: true,
-      hoverValue: true, showTicks: false, stroke: 0, ctlStroke: 0, pad: 15, gap: 7, font: "inter", fontSize: 12,
+      hoverValue: true, showTicks: false, stroke: 0, ctlStroke: 0, pad: 15, gap: 7, font: "geist", fontSize: 12,
       accent: "#ffffff", accentAuto: false, groundTint: 70, ctlContrast: 60, sheen: 40,
     }),
   },
   {
-    // bridge to the classic Knopika look: violet panel, strict Helvetica
+    // bridge to the classic Knopika look: violet panel
     id: "knopika",
     label: "Knopika Violet",
     theme: makeTheme({
       hue: 273, sat: 74, light: 17, alpha: 0.94, blur: 18, radius: 22, ctlRadius: 12, sliderHeight: 36,
-      labelMode: "inside", thumbWidth: 6, stroke: 0, ctlStroke: 0, pad: 16, gap: 6, font: "helvetica",
+      labelMode: "inside", thumbWidth: 6, stroke: 0, ctlStroke: 0, pad: 16, gap: 6, font: "geist",
       accent: "#ffffff",
     }),
   },
@@ -360,7 +360,7 @@ export function themeToVars(t: KnopTheme, ctx: PaletteContext = {}): Record<stri
     "--kn-gap": `${t.gap}px`,
     "--kn-blur": `${t.blur}px`,
     "--kn-slider-h": `${t.sliderHeight}px`,
-    "--kn-font": FONTS[t.font]?.stack ?? FONTS.inter.stack,
+    "--kn-font": FONTS[t.font]?.stack ?? FONTS.geist.stack,
     "--kn-fs": `${t.fontSize}px`,
   }
 }
