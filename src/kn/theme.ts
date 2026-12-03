@@ -61,15 +61,31 @@ export interface KnopTheme {
   sheen: number
 }
 
-export const FONTS: Record<string, { label: string; stack: string }> = {
+/** `google`: Google Fonts family spec — such fonts are loaded on demand by KnopScope (see ensureFont). */
+export const FONTS: Record<string, { label: string; stack: string; google?: string }> = {
   helvetica: { label: "Helvetica", stack: "'Helvetica Neue', Helvetica, 'Inter Tight', Arial, sans-serif" },
   inter: { label: "Inter", stack: "'Inter Variable', Inter, system-ui, sans-serif" },
+  geist: { label: "Geist", stack: "Geist, 'Inter Variable', system-ui, sans-serif", google: "Geist:wght@100..900" },
   manrope: { label: "Manrope", stack: "'Manrope Variable', Manrope, system-ui, sans-serif" },
   system: { label: "System", stack: "system-ui, -apple-system, 'Segoe UI', sans-serif" },
   mono: { label: "Plex Mono", stack: "'IBM Plex Mono', ui-monospace, monospace" },
+  geistMono: { label: "Geist Mono", stack: "'Geist Mono', ui-monospace, monospace", google: "Geist+Mono:wght@100..900" },
   robotoMono: { label: "Roboto Mono", stack: "'Roboto Mono Variable', 'Roboto Mono', ui-monospace, monospace" },
   departure: { label: "Departure Mono", stack: "'Departure Mono', ui-monospace, monospace" },
   serif: { label: "Georgia", stack: "Georgia, 'Times New Roman', serif" },
+}
+
+/** Adds the Google Fonts stylesheet for a FONTS key once per page (no-op for local/system fonts or outside the browser). */
+export function ensureFont(key: string) {
+  const g = FONTS[key]?.google
+  if (!g || typeof document === "undefined") return
+  const id = `kn-font-${key}`
+  if (document.getElementById(id)) return
+  const link = document.createElement("link")
+  link.id = id
+  link.rel = "stylesheet"
+  link.href = `https://fonts.googleapis.com/css2?family=${g}&display=swap`
+  document.head.appendChild(link)
 }
 
 export const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))

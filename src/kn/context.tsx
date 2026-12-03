@@ -1,7 +1,7 @@
 "use client"
 
-import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { DEFAULT_THEME, patchTheme, themeToVars, type KnopTheme } from "./theme"
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { DEFAULT_THEME, ensureFont, patchTheme, themeToVars, type KnopTheme } from "./theme"
 
 interface KnopCtx {
   theme: KnopTheme
@@ -39,6 +39,7 @@ export function KnopScope({
   const [scopeEl, setScopeEl] = useState<HTMLElement | null>(null)
   const value = useMemo(() => ({ theme, scopeEl, ground }), [theme, scopeEl, ground])
   const vars = themeToVars(theme, { ground }) as CSSProperties
+  useEffect(() => ensureFont(theme.font), [theme.font])
   return (
     <Ctx.Provider value={value}>
       <Tag ref={setScopeEl as never} className={`knop-scope ${className}`} style={{ ...vars, colorScheme: theme.mode === "auto" ? "normal" : theme.mode, ...style }}>
